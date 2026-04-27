@@ -4,3 +4,6 @@ openpyxl
 python-dotenv
 requests
 google-generativeai
+semanticscholar
+scholarly
+bibtexparser
