@@ -380,7 +380,8 @@ def screening_page():
         else:
             filter_rel = rel_options # Include all if hidden
             
-        filter_labels = fcol3.multiselect("Labels", st.session_state.custom_labels)
+        label_options = ["(Unlabeled)"] + st.session_state.custom_labels
+        filter_labels = fcol3.multiselect("Labels", label_options)
         search_query = fcol4.text_input("Search Title or Abstract")
 
     # Process and Filter
@@ -395,7 +396,14 @@ def screening_page():
         match_status = filter_status == "All" or p_status == filter_status
         match_search = not search_query or (search_query.lower() in p.get('title', '').lower() or search_query.lower() in (p.get('abstract') or '').lower())
         match_rel = rel_label in filter_rel
-        match_labels = not filter_labels or any(l in p.get('labels', []) for l in filter_labels)
+        
+        # Label matching logic
+        if not filter_labels:
+            match_labels = True
+        else:
+            p_labels = p.get('labels', [])
+            match_labels = any(l in p_labels for l in filter_labels if l != "(Unlabeled)") or \
+                           ("(Unlabeled)" in filter_labels and not p_labels)
         
         if match_status and match_search and match_rel and match_labels:
             filtered_papers.append(p)
@@ -548,7 +556,9 @@ def settings_page():
         
         new_label = st.text_input("Add New Label (e.g., 'Theory', 'Framework')")
         if st.button("➕ Add Label") and new_label:
-            if new_label not in st.session_state.custom_labels:
+            if new_label == "(Unlabeled)":
+                st.error("'(Unlabeled)' is a reserved keyword.")
+            elif new_label not in st.session_state.custom_labels:
                 st.session_state.custom_labels.append(new_label)
                 save_json(st.session_state.custom_labels, LABELS_FILE)
                 st.success(f"Added label: {new_label}")
